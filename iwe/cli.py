@@ -382,10 +382,10 @@ def scaffold_alias(
 
 @app.command("guide")
 def guide_command(
-    topic: str = typer.Option("all", "--topic", help="Topic to view: 'cli', 'templates', or 'all'."),
+    topic: str = typer.Option("all", "--topic", help="Topic to view: 'cli', 'templates', 'vps', or 'all'."),
     export: Optional[Path] = typer.Option(None, "--export", "-e", help="Directory path to export markdown documentation files."),
 ) -> None:
-    """Display comprehensive CLI and template generation guides, or export markdown files."""
+    """Display comprehensive CLI, VPS, and template generation guides, or export markdown files."""
     try:
         display_guide(topic=topic, export_dir=export, console=console)
     except Exception as e:
@@ -395,7 +395,7 @@ def guide_command(
 
 @app.command("docs", hidden=True)
 def docs_alias(
-    topic: str = typer.Option("all", "--topic", help="Topic to view: 'cli', 'templates', or 'all'."),
+    topic: str = typer.Option("all", "--topic", help="Topic to view: 'cli', 'templates', 'vps', or 'all'."),
     export: Optional[Path] = typer.Option(None, "--export", "-e", help="Directory path to export markdown documentation files."),
 ) -> None:
     """Alias for 'iwe guide'."""

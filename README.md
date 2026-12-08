@@ -143,6 +143,7 @@ Compile the template with the provided payload and open it in your web browser.
 
 ## Documentation & Guides
 
+- **[VPS Installation, Template Store & AI Agent Setup Guide](docs/vps-setup.md)**: Step-by-step installation on local machines or headless Linux VPS (no repo clone required), Template Store directory resolution rules, and AI Agent Skill setup (`iwe skill install`).
 - **[Template Creation Guide (Comprehensive Field Manual)](TEMPLATE_GUIDE.md)**: Authoritative field manual with copy-paste boilerplates for commercial invoices and award certificates, Pydantic recipes, print CSS rules, and layout troubleshooting.
 - **[System Architecture & Engine Internals](docs/architecture.md)**: Deep dive into the data flow, Mermaid component & sequence diagrams, subsystem boundaries, and execution models.
 - **[Contributor & Local Development Guide](CONTRIBUTING.md)**: Setup instructions, testing guidelines (`pytest`), PR workflow, and coding conventions.

@@ -14,7 +14,7 @@ def get_guide_content(topic: str = "all") -> str:
     """Load documentation markdown content by topic.
 
     Args:
-        topic: One of 'cli', 'templates', or 'all'.
+        topic: One of 'cli', 'templates', 'vps', or 'all'.
 
     Returns:
         str: Combined or selected markdown text.
@@ -22,14 +22,18 @@ def get_guide_content(topic: str = "all") -> str:
     docs_dir = _get_docs_dir()
     cli_doc = (docs_dir / "CLI_GUIDE.md").read_text(encoding="utf-8") if (docs_dir / "CLI_GUIDE.md").is_file() else ""
     template_doc = (docs_dir / "TEMPLATE_GUIDE.md").read_text(encoding="utf-8") if (docs_dir / "TEMPLATE_GUIDE.md").is_file() else ""
+    vps_doc = (docs_dir / "VPS_GUIDE.md").read_text(encoding="utf-8") if (docs_dir / "VPS_GUIDE.md").is_file() else ""
 
     topic_clean = topic.strip().lower()
     if topic_clean == "cli":
         return cli_doc
     elif topic_clean in ("template", "templates"):
         return template_doc
+    elif topic_clean in ("vps", "deploy", "setup"):
+        return vps_doc
     else:
-        return f"{cli_doc}\n\n---\n\n{template_doc}"
+        sections = [doc for doc in (cli_doc, vps_doc, template_doc) if doc]
+        return "\n\n---\n\n".join(sections)
 
 
 def export_guides(destination_dir: Path) -> list[Path]:
@@ -45,7 +49,7 @@ def export_guides(destination_dir: Path) -> list[Path]:
     docs_dir = _get_docs_dir()
     exported = []
 
-    for doc_name in ["CLI_GUIDE.md", "TEMPLATE_GUIDE.md"]:
+    for doc_name in ["CLI_GUIDE.md", "TEMPLATE_GUIDE.md", "VPS_GUIDE.md"]:
         src = docs_dir / doc_name
         if src.is_file():
             dst = destination_dir / doc_name

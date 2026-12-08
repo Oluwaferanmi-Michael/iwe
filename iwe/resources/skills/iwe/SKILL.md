@@ -10,7 +10,13 @@ description: Generate publication-grade PDF documents, author external HTML/Jinj
 ## Core Concepts
 
 Always use canonical domain terminology:
-- **Template Bundle**: Self-contained directory in the active templates directory (e.g. `./iwe-templates/<name>/`) containing `template.html`, `schema.py`, `config.json`, `sample.json`, and optional `assets/`.
+- **Template Bundle**: Self-contained directory in the active **Templates Directory** containing `template.html`, `schema.py`, `config.json`, `sample.json`, and optional `assets/`.
+- **Templates Directory**: Resolved in strict precedence order:
+  1. `-t` / `--templates-dir <path>` CLI flag
+  2. `IWE_TEMPLATES_DIR` environment variable
+  3. `./iwe-templates/` (workspace primary; default creation target for `iwe new`)
+  4. `./templates/` (workspace legacy fallback)
+  5. `~/.iwe/templates/` (user home global fallback)
 - **Payload**: JSON input validated against the bundle's Pydantic schema before template rendering.
 - **Renderer**: The headless Chromium print engine.
 - **Render Ready Signal**: `#render-ready` DOM element or `window.__RENDER_READY__` flag for dynamic templates with async charts or webfonts.
@@ -48,13 +54,16 @@ Follow strict print CSS rules:
 Provide realistic mock data satisfying all required fields in `schema.py`.
 
 ### 5. Verify & Preview
-Run sample inspection and browser preview:
+Run sample inspection and preview verification:
 ```bash
 iwe sample <bundle_name>
+# Local machine (opens browser):
 iwe preview <bundle_name> --data path/to/sample.json
+# Headless VPS (validates and compiles without launching a GUI browser):
+iwe preview <bundle_name> --data path/to/sample.json --no-open --json
 ```
 
-**Completion Criterion**: `iwe preview` renders cleanly in the browser without schema or compilation errors.
+**Completion Criterion**: `iwe preview` exits `0` without schema or compilation errors.
 
 ---
 
@@ -95,7 +104,7 @@ Output:
 | `iwe sample` | `iwe sample <name> [-t <dir>]` | Output the bundle's `sample.json` |
 | `iwe preview` | `iwe preview <name> -d <data> [--no-open]` | Preview compiled HTML in browser |
 | `iwe generate` | `iwe generate <name> -d <data> [-o <out>]` | Print publication-grade PDF |
-| `iwe guide` | `iwe guide [--export <dir>]` | Display or export documentation |
+| `iwe guide` | `iwe guide [--topic cli\|templates\|vps] [--export <dir>]` | Display or export documentation |
 | `iwe skill install` | `iwe skill install` | Install this agent skill into `.agents/skills/iwe` |
 
 ## Exit Codes
