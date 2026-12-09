@@ -210,3 +210,80 @@ When an AI agent operates `iwe` on a headless VPS:
    - `1`: Validation error (`schema.py`), missing bundle, or malformed JSON payload. Read stderr and fix the payload or schema.
    - `2`: Playwright/Chromium rendering error (usually missing Chromium binary or OS deps — revisit Step 2).
 4. **Verify Active Template Store**: Have the agent run `iwe list --json` first to confirm which bundles are visible from the active Templates Directory.
+
+---
+
+## 4. End-to-End Integration: Tally + Framer + Hermes + Cloudflare R2
+
+When running `iwe` on a VPS behind an existing AI agent webhook (such as Hermes at `lead-webhook.splashscreen.ca`), **Cloudflare R2** provides a zero-egress, serverless way to host generated PDFs and status payloads for a Framer results page.
+
+### Architecture Flow
+
+```text
+Tally Form (embedded in Framer)
+   ├─ 1. Tally webhook -> POST https://lead-webhook.splashscreen.ca (async)
+   └─ 2. Framer listens to Tally.FormSubmitted -> routes parent page to /results?id=<submissionId>
+
+Hermes Agent on VPS
+   ├─ 3. Analyzes Tally submission -> builds structured JSON payload
+   ├─ 4. Writes row (with results + pdf_url) to Google Sheets
+   ├─ 5. Runs: iwe generate <bundle> --data /tmp/<id>.json --output /tmp/<id>.pdf --json
+   └─ 6. Uploads to Cloudflare R2 bucket:
+         • pdfs/<id>.pdf     -> https://reports.splashscreen.ca/pdfs/<id>.pdf
+         • results/<id>.json -> https://reports.splashscreen.ca/results/<id>.json
+
+Framer /results?id=<submissionId> Page
+   └─ 7. Polls https://reports.splashscreen.ca/results/<id>.json every 2s:
+         • 404 -> show "Analyzing your responses..." loading state
+         • 200 -> render dynamic results + "Download PDF" button (pdf_url)
+```
+
+### Cloudflare R2 Setup Checklist
+
+1. **Create an R2 Bucket** (e.g. `splashscreen-reports`) in the Cloudflare dashboard.
+2. **Attach a Custom Domain** (e.g. `reports.splashscreen.ca`) to the bucket, or keep the bucket private and have Hermes mint SigV4 **presigned URLs** (max 7-day TTL) for sensitive reports.
+3. **Configure CORS** on the R2 bucket so the Framer `/results` page can fetch `results/<id>.json`:
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://splashscreen.ca", "https://www.splashscreen.ca"],
+       "AllowedMethods": ["GET", "HEAD"],
+       "AllowedHeaders": ["*"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+4. **Set an Object Lifecycle Rule** for automatic cleanup (no VPS cron job needed):
+   - Prefix `pdfs/` → Delete after **30 days** (adjust to 7–90 days as needed).
+   - Prefix `results/` → Delete after **30 days**.
+5. **Create an R2 API Token** with **Object Read & Write** scoped only to `splashscreen-reports`, and export `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` in Hermes's VPS environment.
+
+### Uploading from the VPS (Example)
+
+Using the AWS CLI (S3-compatible) or `boto3` after `iwe generate` succeeds:
+
+```bash
+# 1. Generate PDF via iwe
+iwe generate lead-report \
+  --data /tmp/${SUBMISSION_ID}.json \
+  --output /tmp/${SUBMISSION_ID}.pdf \
+  --json
+
+# 2. Upload PDF and results JSON to R2
+R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+aws s3 cp /tmp/${SUBMISSION_ID}.pdf "s3://${R2_BUCKET}/pdfs/${SUBMISSION_ID}.pdf" \
+  --endpoint-url "${R2_ENDPOINT}" \
+  --content-type "application/pdf" \
+  --content-disposition "attachment; filename=\"report-${SUBMISSION_ID}.pdf\""
+
+aws s3 cp /tmp/${SUBMISSION_ID}-result.json "s3://${R2_BUCKET}/results/${SUBMISSION_ID}.json" \
+  --endpoint-url "${R2_ENDPOINT}" \
+  --content-type "application/json"
+
+# 3. Clean up local temp files
+rm -f /tmp/${SUBMISSION_ID}.pdf /tmp/${SUBMISSION_ID}.json /tmp/${SUBMISSION_ID}-result.json
+```
+
+> **Note on Framer iframe redirects:** When Tally is embedded inside an iframe on Framer, listen for Tally's `Tally.FormSubmitted` `postMessage` event in Framer and redirect the parent window (`window.location.href = "/results?id=" + id`) so the entire page navigates rather than only the iframe.
+
